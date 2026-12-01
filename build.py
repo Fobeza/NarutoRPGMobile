@@ -12,7 +12,7 @@ import base64, hashlib, os, re, struct, sys, time, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 OUT = ROOT                                   # index.html и sw.js — в корне (GitHub Pages)
-RELEASE = "4.0"                              # ремастер
+RELEASE = "3.1"                              # ремастер
 DEV = os.path.join(ROOT, "build")           # служебное (редактор карты), не коммитится
 
 # Порядок подключения модулей. ВАЖЕН: модуль может пользоваться только тем, что подключено выше.
@@ -46,6 +46,7 @@ JS_FILES = [
     "scenes/charcreate.js", "scenes/status.js", "scenes/savemenu.js",
     "scenes/battle_bg.js", "scenes/battle.js", "scenes/train.js",
     "scenes/pick.js", "scenes/fishing.js", "scenes/storage.js", "scenes/menu.js", "scenes/settings.js",
+    "data/third_bell.js", "systems/bell_duel.js", "systems/bell_route.js", "scenes/third_bell.js",
     "scenes/gallery.js", "scenes/shogi.js",
     "world/lighting.js", 
     # ── точка входа ──
@@ -139,6 +140,10 @@ def build(debug=False):
             f.write(code)
         art_urls.append(url)
 
+    bell_assets = sorted("art/bell/" + name for name in os.listdir(os.path.join(ROOT, "art/bell")) if name.endswith(".webp"))
+    for url in bell_assets:
+        with open(os.path.join(ROOT, url), "rb") as f:
+            art_src += hashlib.sha256(f.read()).hexdigest()
     version = hashlib.sha1((RELEASE + js + art_src + read("shell.html") + read("style.css") + read("sw.js")).encode("utf-8")).hexdigest()[:8]   # меняется при любой правке и смене выпуска → телефоны подхватят обновление
     stamp = time.strftime("%Y-%m-%d %H:%M")
     try:   # код не менялся (тот же хеш) → дату не трогаем, чтобы index.html не «грязнился» пустой пересборкой
@@ -165,7 +170,7 @@ def build(debug=False):
         f.write(html)
 
     sw = (read("sw.js").replace("__VERSION__", version)
-          .replace("/*__ART_FILES__*/", "".join(", './" + u + "'" for u in art_urls)))
+          .replace("/*__ART_FILES__*/", "".join(", './" + u + "'" for u in art_urls + [f"{p}?v={version}" for p in bell_assets])))
     with open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(sw)
 

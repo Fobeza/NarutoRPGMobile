@@ -1,6 +1,6 @@
 // Каждая версия игры кэшируется целиком. Новый worker ждёт закрытия старых вкладок.
-const CACHE = 'wof-00f9f532';
-const FILES = ['./index.html', './art/runtime/house_art_data.js?v=00f9f532', './art/runtime/char_art_data.js?v=00f9f532', './art/runtime/environment_art_data.js?v=00f9f532'];
+const CACHE = 'wof-cf7d49e9';
+const FILES = ['./index.html', './art/runtime/house_art_data.js?v=cf7d49e9', './art/runtime/char_art_data.js?v=cf7d49e9', './art/runtime/environment_art_data.js?v=cf7d49e9', './art/bell/bridge.webp?v=cf7d49e9', './art/bell/burst.webp?v=cf7d49e9', './art/bell/courier.webp?v=cf7d49e9', './art/bell/engineer.webp?v=cf7d49e9', './art/bell/forge.webp?v=cf7d49e9', './art/bell/hook.webp?v=cf7d49e9', './art/bell/lunge.webp?v=cf7d49e9', './art/bell/parry.webp?v=cf7d49e9', './art/bell/ringer.webp?v=cf7d49e9', './art/bell/scout.webp?v=cf7d49e9', './art/bell/sentinel.webp?v=cf7d49e9', './art/bell/sluice.webp?v=cf7d49e9', './art/bell/tower.webp?v=cf7d49e9'];
 const INDEX = new URL('./index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
 const ASSETS = new Set(FILES.slice(1).map((file) => new URL(file, ROOT).href));

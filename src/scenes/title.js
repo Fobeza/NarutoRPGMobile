@@ -9,7 +9,7 @@ G.scenes.register('title', () => {
 
   // Фон — готовая картинка (gfx/title_art.js) без искажений: по ширине экрана, прижата к низу,
   // сверху — продолжение ночного неба; пока не загрузилась или её нет — рисуем кодом
-  let art = null;
+  let art = null, bellCover = null;
   function artReady() {
     if (!G.titleArt || typeof Image === 'undefined') return false;
     if (!art) { art = new Image(); art.onload = () => { bg = buildBg(); }; art.src = G.titleArt; }
@@ -17,6 +17,13 @@ G.scenes.register('title', () => {
   }
   function buildBg() {
     const W = G.screen.W, H = G.screen.H;
+    if (bellCover && bellCover.naturalWidth) {
+      const c = G.gfx.canvas(W, H), x = c.getContext('2d');
+      const scale = Math.max(W / bellCover.naturalWidth, H / bellCover.naturalHeight);
+      const w = bellCover.naturalWidth * scale, h = bellCover.naturalHeight * scale;
+      x.drawImage(bellCover, (W - w) / 2, (H - h) / 2, w, h);
+      return c;
+    }
     if (artReady()) {
       const c = G.gfx.canvas(W, H), x = c.getContext('2d');
       const aw = art.naturalWidth || art.width, ah = art.naturalHeight || art.height;
@@ -137,6 +144,7 @@ G.scenes.register('title', () => {
     const slots = G.storage.filled();
     const newest = G.storage.newestSlot();
     lastSave = newest >= 0 ? G.storage.slotInfo(newest) : null;
+    items.push({ label: 'Третий колокол', act: () => G.scenes.push(G.scenes.make('thirdBell')) });
     if (G.storage.hasSave()) {
       // одно сохранение — сразу в бой, несколько — сначала спросить, какое именно
       items.push({ label: 'Продолжить', act: () => (slots.length > 1 ? pickSlot('continue') : G.game.loadSaved(slots.length === 1 ? slots[0] : undefined)) });
@@ -225,6 +233,11 @@ G.scenes.register('title', () => {
     name: 'title',
     menu() { return items; },   // для автотеста: пункты меню с их действиями
     enter() {
+      if (typeof Image !== 'undefined') {
+        bellCover = new Image();
+        bellCover.onload = () => { bg = buildBg(); };
+        bellCover.src = 'art/bell/tower.webp?v=' + BUILD.version;
+      }
       bg = buildBg();
       buildItems();
       idx = 0;
@@ -276,7 +289,7 @@ G.scenes.register('title', () => {
       if (!compact) F.small.draw(ctx, 'NARUTO RPG', W / 2, 38, { align: 'center', color: '#e5c7ac', shadow: '#160c18' });
       if (!wordmark) wordmark = makeWordmark();
       ctx.drawImage(wordmark, Math.round(W / 2 - wordmark.lw), markY, wordmark.lw * 2, wordmark.lh * 2);
-      if (!compact) F.small.draw(ctx, 'РЕМАСТЕР', W / 2, markY + 32, { align: 'center', color: '#e1c0fc', shadow: '#160c18' });
+      if (!compact) F.small.draw(ctx, 'ТРЕТИЙ КОЛОКОЛ', W / 2, markY + 32, { align: 'center', color: '#e1c0fc', shadow: '#160c18' });
 
       if (lastSave) {
         const summary = slotSub(lastSave);
