@@ -1,32 +1,29 @@
-// Service Worker «Воля Огня»: кэширует игру при первом запуске → дальше работает без интернета.
-// Стратегия: сначала кэш (мгновенный запуск), в фоне — проверка обновления.
-// Всё, что нужно для старта (index.html + art/runtime/*.js), лежит в FILES, поэтому в офлайне игра
-// поднимается целиком; меняется версия — старый кэш удаляется в activate.
+// Каждая версия игры кэшируется целиком. Новый worker ждёт закрытия старых вкладок.
 const CACHE = 'wof-__VERSION__';
-// Список файлов игры; данные арта build.py дописывает сам (арт вынесен из index.html).
-const FILES = ['./', './index.html', './sw.js'/*__ART_FILES__*/];
+const FILES = ['./index.html'/*__ART_FILES__*/];
+const INDEX = new URL('./index.html', self.registration.scope).href;
+const ROOT = self.registration.scope;
+const ASSETS = new Set(FILES.slice(1).map((file) => new URL(file, ROOT).href));
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(FILES.map((file) => new Request(new URL(file, ROOT), { cache: 'reload' })))));
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('wof-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((key) => key.startsWith('wof-') && key !== CACHE)
+      .map((key) => caches.delete(key))))
+    .then(() => self.clients.claim()));
 });
 
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(e.request, { ignoreSearch: true });
-      const network = fetch(e.request)
-        .then((res) => { if (res && res.ok) cache.put(e.request, res.clone()); return res; })
-        .catch(() => null);
-      return cached || (await network) || new Response('Нет сети', { status: 503 });
-    })
-  );
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const isGame = request.mode === 'navigate' && (url.origin + url.pathname === ROOT || url.origin + url.pathname === INDEX);
+  if (!isGame && !ASSETS.has(url.href)) return;
+  // Параметры адреса игры остаются доступны странице, в том числе в офлайне.
+  event.respondWith(caches.open(CACHE).then(async (cache) =>
+    (await cache.match(isGame ? INDEX : request)) || fetch(request)));
 });

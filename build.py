@@ -12,7 +12,7 @@ import base64, hashlib, os, re, struct, sys, time, zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 OUT = ROOT                                   # index.html и sw.js — в корне (GitHub Pages)
-RELEASE = "3.0"                              # арт-выпуск: интерьеры и улица в одном стиле, плотные арены, дороги, вода, декор
+RELEASE = "4.0"                              # ремастер
 DEV = os.path.join(ROOT, "build")           # служебное (редактор карты), не коммитится
 
 # Порядок подключения модулей. ВАЖЕН: модуль может пользоваться только тем, что подключено выше.
@@ -138,9 +138,8 @@ def build(debug=False):
         with open(os.path.join(OUT, ART_OUT, os.path.basename(rel)), "w", encoding="utf-8", newline="\n") as f:
             f.write(code)
         art_urls.append(url)
-    art_tags = "\n".join(f'<script src="{u}"></script>' for u in art_urls)
 
-    version = hashlib.sha1((RELEASE + js + art_src + read("shell.html") + read("style.css")).encode("utf-8")).hexdigest()[:8]   # меняется при любой правке и смене выпуска → телефоны подхватят обновление
+    version = hashlib.sha1((RELEASE + js + art_src + read("shell.html") + read("style.css") + read("sw.js")).encode("utf-8")).hexdigest()[:8]   # меняется при любой правке и смене выпуска → телефоны подхватят обновление
     stamp = time.strftime("%Y-%m-%d %H:%M")
     try:   # код не менялся (тот же хеш) → дату не трогаем, чтобы index.html не «грязнился» пустой пересборкой
         old = open(os.path.join(OUT, "index.html"), encoding="utf-8").read()
@@ -152,6 +151,8 @@ def build(debug=False):
     header = (f"'use strict';\nconst BUILD = {{ release: '{RELEASE}', version: '{version}', date: '{stamp}', "
               f"debug: {'true' if debug else 'false'} }};\n")
 
+    art_urls = [f"{url}?v={version}" for url in art_urls]
+    art_tags = "\n".join(f'<script src="{url}"></script>' for url in art_urls)
     shell = read("shell.html")
     css = read("style.css")
     html = (shell.replace("/*__CSS__*/", css)
