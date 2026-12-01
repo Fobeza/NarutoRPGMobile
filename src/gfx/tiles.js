@@ -731,68 +731,15 @@ G.tiles = (() => {
 
     // ---------- Пропы кодом: то же освещение, что у нарисованных (свет сверху-слева, тень холоднее) ----------
     const SUN = (col) => G.shade.toneHex(col, 0.22), TONE = (col) => G.shade.toneHex(col, -0.3), DEEP = (col) => G.shade.toneHex(col, -0.5);
-    const WOOD = '#a8683a', WOODD = '#7a4626', STRAW = '#d8c070';
 
-    // линия 1 px по Брезенхэму: стойки качелей и раскосы
-    const line = (c, x0, y0, x1, y1, col) => {
-      const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-      let err = dx - dy, x = x0, y = y0;
-      for (let i = 0; i < 200; i++) {
-        px(c, x, y, col, 1, 1);
-        if (x === x1 && y === y1) break;
-        const e2 = err * 2;
-        if (e2 > -dy) { err -= dy; x += sx; }
-        if (e2 < dx) { err += dx; y += sy; }
-      }
-    };
-    obj('swing', 32, 30, (c) => { // качели у Академии (место Наруто): две стойки, перекладина, верёвки и сиденье
-      for (const x of [1, 27]) {                                    // стойки: контур, тело, блик со стороны света
-        px(c, x, 2, P.ink, 4, 28); px(c, x + 1, 3, WOOD, 2, 26);
-        px(c, x + 1, 3, SUN(WOOD), 1, 26); px(c, x + 2, 3, DEEP(WOOD), 1, 26);
-      }
-      px(c, 0, 2, P.ink, 32, 4); px(c, 1, 3, WOOD, 30, 2);          // перекладина
-      px(c, 1, 3, SUN(WOOD), 30, 1); px(c, 1, 4, DEEP(WOOD), 30, 1);
-      px(c, 6, 6, P.ink, 2, 1); px(c, 24, 6, P.ink, 2, 1);          // скобы крепления
-      for (const x of [11, 19]) { px(c, x, 5, '#4a3a2a', 1, 15); px(c, x + 1, 5, '#c8b48a', 1, 15); }  // верёвки
-      px(c, 8, 19, P.ink, 16, 4); px(c, 9, 20, '#c08050', 14, 2);   // сиденье
-      px(c, 9, 20, SUN('#c08050'), 14, 1); px(c, 9, 21, DEEP('#c08050'), 14, 1);
-      px(c, 3, 28, '#2a2030', 5, 1); px(c, 24, 28, '#2a2030', 5, 1); // тень на земле
-    }, -16, -29, { x: -15, y: -4, w: 30, h: 4 });
+    obj('swing', 32, 30, G.environment.props.swing, -16, -29, { x: -15, y: -4, w: 30, h: 4 });
 
     // ---------- Тренировки ----------
-    obj('post', 12, 24, (c) => { // деревянный столб (полигон №3): бочка-цилиндр, обмотки верёвкой, зарубки
-      px(c, 2, 2, P.ink, 8, 21); px(c, 3, 3, WOOD, 6, 19);
-      px(c, 3, 3, SUN(WOOD), 2, 19); px(c, 7, 3, DEEP(WOOD), 2, 19);
-      px(c, 1, 1, P.ink, 10, 3); px(c, 2, 1, SUN(WOOD), 8, 1); px(c, 2, 2, WOOD, 8, 1);   // скошенная макушка
-      px(c, 3, 9, '#c8b48a', 6, 2); px(c, 3, 10, '#8e7a52', 6, 1);                        // обмотки
-      px(c, 3, 15, '#c8b48a', 6, 2); px(c, 3, 16, '#8e7a52', 6, 1);
-      for (const [x, y] of [[4, 6], [7, 6], [5, 19], [8, 12], [6, 21]]) { px(c, x, y, '#e8dcc0', 2, 1); px(c, x + 1, y + 1, DEEP(WOOD), 1, 1); }
-      px(c, 1, 21, P.ink, 10, 3); px(c, 2, 21, '#8a6a48', 8, 1); px(c, 2, 22, '#6a4a32', 8, 1);   // утоптанная земля
-    }, -6, -23, { x: -5, y: -5, w: 10, h: 5 });
+    obj('post', 12, 24, G.environment.props.post, -6, -23, { x: -5, y: -5, w: 10, h: 5 });
 
-    obj('target', 16, 22, (c) => { // мишень: соломенный щит на стойке с раскосами
-      const pole = '#8a5a34';
-      px(c, 7, 10, P.ink, 3, 12); px(c, 7, 10, pole, 2, 11); px(c, 7, 10, SUN(pole), 1, 11);
-      px(c, 3, 16, P.ink, 4, 2); px(c, 3, 16, TONE(pole), 3, 1); px(c, 10, 16, P.ink, 4, 2); px(c, 10, 16, TONE(pole), 3, 1);
-      px(c, 3, 20, P.ink, 11, 2); px(c, 4, 20, '#8a6a48', 9, 1);
-      G.shade.ball(c, 8, 7, 7, 6, [DEEP(STRAW), TONE(STRAW), STRAW, SUN(STRAW)], { noise: 0.3, seed: 3 });
-      px(c, 1, 6, '#8e7a52', 1, 3); px(c, 14, 6, '#8e7a52', 1, 3);                       // плетёные края
-      G.shade.ball(c, 8, 7, 4, 4, ['#c8bb9c', '#e8dcc0', P.paper, P.white], { seed: 5 });  // бумажный круг
-      G.shade.ball(c, 8, 7, 2, 2, [P.redDark, P.red, '#e8623a']);
-      px(c, 8, 7, '#f4d0b0', 1, 1);
-    }, -8, -21, { x: -3, y: -3, w: 6, h: 3 });
+    obj('target', 16, 22, G.environment.props.target, -8, -21, { x: -3, y: -3, w: 6, h: 3 });
 
-    obj('dummy', 14, 24, (c) => { // соломенное чучело: мешок на стойке с перекладиной-руками
-      const pole = '#8a5a34';
-      px(c, 6, 4, P.ink, 3, 20); px(c, 6, 4, pole, 2, 19); px(c, 6, 4, SUN(pole), 1, 19);
-      px(c, 0, 7, P.ink, 14, 3); px(c, 1, 7, pole, 12, 2); px(c, 1, 7, SUN(pole), 12, 1);
-      px(c, 3, 21, P.ink, 9, 3); px(c, 4, 21, '#8a6a48', 7, 1); px(c, 4, 22, '#6a4a32', 7, 1);
-      G.shade.ball(c, 7, 15, 5, 6, [DEEP(STRAW), TONE(STRAW), STRAW, SUN(STRAW)], { noise: 0.35, seed: 7 });
-      px(c, 3, 12, '#8e7a52', 9, 1); px(c, 3, 16, '#8e7a52', 9, 1);                       // обмотки мешка
-      for (const [x, y] of [[2, 10], [11, 11], [2, 18], [11, 19], [5, 20]]) px(c, x, y, STRAW);   // солома торчит
-      G.shade.ball(c, 7, 5, 3, 3, [TONE(STRAW), STRAW, SUN(STRAW)], { seed: 9 });          // голова-узел
-      px(c, 6, 4, '#4a3a2a', 2, 1); px(c, 6, 6, '#4a3a2a', 2, 1);
-    }, -7, -23, { x: -4, y: -4, w: 8, h: 4 });
+    obj('dummy', 14, 24, G.environment.props.dummy, -7, -23, { x: -4, y: -4, w: 8, h: 4 });
 
     obj('log', 28, 12, (c) => { // бревно: кора, светлая верхняя грань, спил с кольцами, мох
       const bark = '#8a5a34';
@@ -926,16 +873,16 @@ G.tiles = (() => {
     obj('pots', 16, 14, (c) => {
       for (const [x, h, f] of [[0, 4, '#e84a6a'], [6, 5, '#f0d040'], [11, 4, '#7ac04a']]) { px(c, x, 14 - h, '#a8583a', 5, h); px(c, x, 14 - h, '#c8703a', 5, 1); px(c, x, 6 - (h - 4), '#3e8a42', 5, 4); px(c, x + 1, 5 - (h - 4), f, 2, 2); }
     }, -8, -13, { x: -7, y: -4, w: 14, h: 4 });
-    obj('raintank', 12, 18, (c) => { outline(c, 1, 3, 10, 15, '#4a7a9a'); px(c, 2, 4, '#6a9aba', 8, 2); px(c, 1, 9, '#2e4a6a', 10, 1); px(c, 3, 0, '#7a8088', 2, 4); }, -6, -17, { x: -5, y: -4, w: 10, h: 4 });
+    obj('raintank', 12, 18, G.environment.props.raintank, -6, -17, { x: -5, y: -4, w: 10, h: 4 });
     obj('shrine', 18, 24, (c) => { // маленькое святилище хокора
       px(c, 3, 20, '#8a8a98', 12, 4); px(c, 4, 10, P.ink, 10, 11); px(c, 5, 11, '#a8703e', 8, 9); px(c, 7, 13, '#f4ecd8', 4, 5);
       px(c, 1, 6, P.ink, 16, 5); px(c, 2, 7, '#c8402a', 14, 3); px(c, 6, 4, P.ink, 6, 2);
       px(c, 2, 20, '#e84a3a', 1, 3); px(c, 15, 20, '#e84a3a', 1, 3);
     }, -9, -23, { x: -7, y: -5, w: 14, h: 5 }, null);
     obj('hedge', 16, 14, (c) => { px(c, 0, 3, P.leafDark, 16, 11); px(c, 0, 3, '#3e8a42', 16, 7); px(c, 0, 3, '#5aaa5a', 16, 1); for (let i = 0; i < 5; i++) px(c, 1 + i * 3, 5 + (i % 2) * 2, P.leaf, 2, 2); }, -8, -13, { x: -8, y: -5, w: 16, h: 5 });
-    obj('bamboofence', 16, 16, (c) => { for (let x = 0; x < 16; x += 3) { px(c, x, 2, '#a89a5a', 2, 14); px(c, x, 2, '#d8c880', 1, 14); } px(c, 0, 5, '#5a4a2a', 16, 1); px(c, 0, 11, '#5a4a2a', 16, 1); }, -8, -15, { x: -8, y: -5, w: 16, h: 5 });
-    obj('sacks', 16, 12, (c) => { for (const [x, y] of [[0, 4], [7, 4], [3, 0]]) { px(c, x + 1, y, '#8a7a5a', 7, 8); px(c, x, y + 2, '#8a7a5a', 9, 6); px(c, x + 1, y + 2, '#d8c8a0', 7, 5); px(c, x + 3, y + 1, '#6a5a3a', 3, 1); } }, -8, -11, { x: -7, y: -4, w: 14, h: 4 });
-    obj('redlantern', 10, 26, (c) => { px(c, 4, 9, '#3a2a20', 2, 17); px(c, 2, 24, '#3a2a20', 6, 2); px(c, 1, 1, P.ink, 8, 9); px(c, 2, 2, '#d83a2a', 6, 7); px(c, 2, 4, '#f0c040', 6, 1); px(c, 3, 0, '#3a2a20', 4, 1); }, -5, -25, { x: -3, y: -3, w: 6, h: 3 });
+    obj('bamboofence', 16, 16, G.environment.props.bamboofence, -8, -15, { x: -8, y: -5, w: 16, h: 5 });
+    obj('sacks', 16, 12, G.environment.props.sacks, -8, -11, { x: -7, y: -4, w: 14, h: 4 });
+    obj('redlantern', 10, 26, G.environment.props.redlantern, -5, -25, { x: -3, y: -3, w: 6, h: 3 });
     obj('banner', 10, 32, (c) => { px(c, 1, 0, '#5a3a24', 2, 32); px(c, 3, 2, P.ink, 7, 22); px(c, 4, 3, '#e8621a', 5, 20); px(c, 5, 6, '#f4ecd8', 3, 3); px(c, 5, 12, '#f4ecd8', 3, 1); px(c, 5, 15, '#f4ecd8', 3, 1); px(c, 3, 1, '#5a3a24', 7, 1); }, -2, -31, { x: -1, y: -3, w: 4, h: 3 });
     obj('bicycle', 22, 14, (c) => { for (const x of [4, 17]) { px(c, x - 3, 7, P.ink, 7, 1); px(c, x - 3, 13, P.ink, 7, 1); px(c, x - 4, 8, P.ink, 1, 5); px(c, x + 3, 8, P.ink, 1, 5); } px(c, 5, 6, '#c8402a', 11, 1); px(c, 8, 4, '#c8402a', 1, 6); px(c, 15, 3, '#c8402a', 1, 5); px(c, 6, 3, P.ink, 4, 1); px(c, 14, 2, P.ink, 3, 1); }, -11, -13, { x: -9, y: -3, w: 18, h: 3 });
     obj('watertower', 22, 40, (c) => { // деревянный бак на опорах — фирменный силуэт Конохи

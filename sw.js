@@ -1,6 +1,6 @@
 // Каждая версия игры кэшируется целиком. Новый worker ждёт закрытия старых вкладок.
-const CACHE = 'wof-00f9f532';
-const FILES = ['./index.html', './art/runtime/house_art_data.js?v=00f9f532', './art/runtime/char_art_data.js?v=00f9f532', './art/runtime/environment_art_data.js?v=00f9f532'];
+const CACHE = 'wof-94f71986';
+const FILES = ['./index.html', './art/runtime/house_art_data.js?v=94f71986', './art/runtime/char_art_data.js?v=94f71986', './art/runtime/environment_art_data.js?v=94f71986'];
 const INDEX = new URL('./index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
 const ASSETS = new Set(FILES.slice(1).map((file) => new URL(file, ROOT).href));
