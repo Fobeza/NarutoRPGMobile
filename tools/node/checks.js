@@ -610,7 +610,7 @@ section('ВЕС И ОФЛАЙН');
   const externals = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
   check(htmlKb < 2048, `index.html = ${htmlKb.toFixed(0)} КБ (данные арта вынесены)`);
   check(!/G\.ART_STR\s*=\s*Object\.assign/.test(html), 'в index.html нет встроенных данных арта');
-  const lost = externals.filter((u) => !fs.existsSync(path.join(root, u)));
+  const lost = externals.filter((u) => !fs.existsSync(path.join(root, u.split('?')[0])));
   check(externals.length >= 3 && lost.length === 0,
     `внешних файлов арта ${externals.length}, на диске не найдено: ${lost.length}${lost.length ? ' → ' + lost.join(', ') : ''}`);
   const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');

@@ -4,6 +4,8 @@ G.scenes.register('title', () => {
   let idx = 0;
   let items = [];   // кнопки главного меню: { label, act }
   let bg = null;
+  let wordmark = null;
+  let lastSave = null;
 
   // Фон — готовая картинка (gfx/title_art.js) без искажений: по ширине экрана, прижата к низу,
   // сверху — продолжение ночного неба; пока не загрузилась или её нет — рисуем кодом
@@ -133,6 +135,8 @@ G.scenes.register('title', () => {
   function buildItems() {
     items = [];
     const slots = G.storage.filled();
+    const newest = G.storage.newestSlot();
+    lastSave = newest >= 0 ? G.storage.slotInfo(newest) : null;
     if (G.storage.hasSave()) {
       // одно сохранение — сразу в бой, несколько — сначала спросить, какое именно
       items.push({ label: 'Продолжить', act: () => (slots.length > 1 ? pickSlot('continue') : G.game.loadSaved(slots.length === 1 ? slots[0] : undefined)) });
@@ -174,8 +178,23 @@ G.scenes.register('title', () => {
       G.game.loadSaved(slot);
     }));
   }
-  const BTN_H = 22, BTN_GAP = 6, BTN_W = 168;
-  const menuY = (i) => G.screen.H - 26 - items.length * (BTN_H + BTN_GAP) + BTN_GAP + i * (BTN_H + BTN_GAP);
+  const BTN_GAP = 4;
+  function menuLayout() {
+    const { W, H, scale } = G.screen;
+    const w = Math.min(W - 24, 208);
+    const compact = H < 250 && items.length >= 4;
+    const h = Math.min(Math.floor((H - (compact ? 88 : 120)) / items.length) - BTN_GAP,
+      Math.max(26, Math.ceil(44 / scale)));
+    return { x: Math.round((W - w) / 2), y: H - 19 - items.length * (h + BTN_GAP) + BTN_GAP, w, h, compact };
+  }
+  function makeWordmark() {
+    const title = 'ВОЛЯ ОГНЯ';
+    const canvas = G.gfx.canvas(G.font.measure(title) + 4, 17);
+    G.font.draw(canvas.getContext('2d'), title, 2, 3, {
+      color: '#ffe2ac', outline: '#241320', shadow: '#241320',
+    });
+    return canvas;
+  }
 
   function newGame() {
     if (G.storage.hasSave()) {
@@ -220,7 +239,14 @@ G.scenes.register('title', () => {
       if (I.repeat('up', dt)) { idx = (idx + items.length - 1) % items.length; G.audio.sfx.select(); }
       if (I.repeat('down', dt)) { idx = (idx + 1) % items.length; G.audio.sfx.select(); }
       if (I.tapNow) {
-        items.forEach((it, i) => { if (Math.abs(I.tapNow.y - (menuY(i) + BTN_H / 2)) <= (BTN_H + BTN_GAP) / 2 && Math.abs(I.tapNow.x - G.screen.W / 2) < BTN_W / 2 + 10) { idx = i; this.choose(); } });
+        const { x, y, w, h } = menuLayout();
+        const tap = I.tapNow;
+        const row = Math.floor((tap.y - y) / (h + BTN_GAP));
+        if (row >= 0 && row < items.length && tap.x >= x && tap.x < x + w &&
+            tap.y < y + row * (h + BTN_GAP) + h) {
+          idx = row;
+          this.choose();
+        }
         return;
       }
       if (I.pressed('a')) this.choose();
@@ -232,24 +258,35 @@ G.scenes.register('title', () => {
     },
 
     draw(ctx) {
-      const W = G.screen.W, H = G.screen.H, U = G.ui, C = U.C, F = G.font;
+      const { W, H } = G.screen, U = G.ui, F = G.font;
+      const { x, y, w, h, compact } = menuLayout();
       ctx.drawImage(bg, 0, 0);
-      // название на свитке: знак Листа сверху, «NARUTO RPG» и крупное «ВОЛЯ ОГНЯ»
-      const sy = 10 + Math.round(Math.sin(t * 1.5) * 1.5), sw = Math.min(W - 24, 250), sx = Math.round((W - sw) / 2);
-      U.panel(ctx, sx, sy + 12, sw, 64, 'scroll');
-      G.icons.draw(ctx, 'emblem', Math.round(W / 2 - 16), sy - 10, 32, 32);
-      F.draw(ctx, 'NARUTO RPG', W / 2, sy + 30, { align: 'center', color: C.inkDim });
-      const title = 'ВОЛЯ ОГНЯ';
-      const tw = F.measure(title);
-      const tmp = G.gfx.canvas(tw + 4, 18);
-      F.draw(tmp.getContext('2d'), title, 2, 5, { color: C.red, outline: C.ink });
-      ctx.drawImage(tmp, Math.round(W / 2 - tmp.lw), sy + 44, tmp.lw * 2, tmp.lh * 2);
-      // кнопки главного меню: деревянные дощечки, выбранная — красный лак
-      items.forEach((it, i) => {
-        const y = menuY(i), sel = i === idx;
-        U.button(ctx, Math.round((W - BTN_W) / 2), y, BTN_W, BTN_H, it.label, sel ? 'sel' : 'normal');
+      const shade = ctx.createLinearGradient(0, 0, 0, H);
+      shade.addColorStop(0, 'rgba(19, 13, 35, .87)');
+      shade.addColorStop(0.35, 'rgba(19, 13, 35, 0)');
+      shade.addColorStop(Math.max(0.36, Math.min(0.85, y / H)), 'rgba(19, 13, 35, .47)');
+      shade.addColorStop(1, 'rgba(19, 13, 35, .96)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, W, H);
+
+      const emblemY = G.storage.settings.fx === false ? 8 : 8 + Math.round(Math.sin(t * 1.5) * 2);
+      const markY = compact ? 26 : 48;
+      const emblemSize = compact ? 20 : 28;
+      G.icons.draw(ctx, 'emblem', Math.round(W / 2 - emblemSize / 2), emblemY, emblemSize, emblemSize);
+      if (!compact) F.small.draw(ctx, 'NARUTO RPG', W / 2, 38, { align: 'center', color: '#e5c7ac', shadow: '#160c18' });
+      if (!wordmark) wordmark = makeWordmark();
+      ctx.drawImage(wordmark, Math.round(W / 2 - wordmark.lw), markY, wordmark.lw * 2, wordmark.lh * 2);
+      if (!compact) F.small.draw(ctx, 'РЕМАСТЕР', W / 2, markY + 32, { align: 'center', color: '#e1c0fc', shadow: '#160c18' });
+
+      if (lastSave) {
+        const summary = slotSub(lastSave);
+        U.panel(ctx, x, y - 20, w, 16, 'well');
+        F.small.draw(ctx, summary, W / 2, y - 15, { align: 'center', color: '#ffe2ac', maxW: w - 12 });
+      }
+      items.forEach((item, i) => {
+        U.button(ctx, x, y + i * (h + BTN_GAP), w, h, item.label, i === idx ? 'sel' : 'normal');
       });
-      F.small.draw(ctx, 'v' + BUILD.release, W - 5, H - 14, { align: 'right', color: '#c8b48a', shadow: '#160c06' });
+      F.small.draw(ctx, 'v' + BUILD.release, W - 5, H - 12, { align: 'right', color: '#e5c7ac', shadow: '#160c18' });
     },
   };
 });
