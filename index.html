@@ -182,12 +182,12 @@ body.crt-full #crt-roll { display: block; }
 <!-- Тяжёлые данные графики (дома, персонажи, окружение) лежат отдельными файлами в art/runtime/:
      их собирает build.py. Подключаются обычными тегами скриптов, без defer/async, поэтому G.ART_STR
      готов до старта игры, а кэш браузера и sw.js держат арт отдельно от кода. -->
-<script src="art/runtime/house_art_data.js?v=00f9f532"></script>
-<script src="art/runtime/char_art_data.js?v=00f9f532"></script>
-<script src="art/runtime/environment_art_data.js?v=00f9f532"></script>
+<script src="art/runtime/house_art_data.js?v=94f71986"></script>
+<script src="art/runtime/char_art_data.js?v=94f71986"></script>
+<script src="art/runtime/environment_art_data.js?v=94f71986"></script>
 <script>
 'use strict';
-const BUILD = { release: '4.0', version: '00f9f532', date: '2026-12-01 14:00', debug: false };
+const BUILD = { release: '4.1', version: '94f71986', date: '2026-12-01 14:23', debug: false };
 
 // ===== engine/core.js =====
 // Глобальное пространство имён игры. Все модули добавляют себя в G.
@@ -3635,6 +3635,69 @@ G.environment = (() => {
     }
   }
 
+  // Декор Конохи: светлые верхние плоскости, цветная лицевая сторона и холодная тень под кромкой.
+  const oak = ['#38282b', '#79513d', '#a7734b', '#d2a267', '#ecc688'];
+  const lacquer = ['#382430', '#743b3e', '#985049', '#bd6b55', '#df9870'];
+  const jade = ['#293238', '#43575b', '#678079', '#8ba497', '#bfd1ae'];
+  const glaze = ['#29303e', '#42526a', '#63798c', '#8ea3ad', '#d5ddd1'];
+  const shadow = (c, x, y, w) => p(c, x, y, 'rgba(25,18,28,0.22)', w, 1);
+  function planks(c, x, y, w, h, colors) {
+    p(c, x, y, colors[0], w, h);
+    p(c, x + 1, y + 1, colors[3], w - 2, h - 2);
+    p(c, x + 1, y + 1, colors[4], w - 2, 0.5);
+    for (let row = y + 3; row < y + h - 1; row += 2.5) {
+      p(c, x + 1, row, colors[2], w - 2, 0.5);
+      const knot = x + 2 + Math.floor(H(x + w, row, 31) * (w - 5));
+      p(c, knot, row + 0.5, colors[4], 2, 0.5);
+    }
+  }
+  function board(c, x, y, w, depth, colors = oak) {
+    planks(c, x + 1, y, w - 2, depth, colors);
+    p(c, x, y + depth - 1, colors[0], w, 3.5);
+    p(c, x + 1, y + depth - 0.5, colors[2], w - 2, 1.5);
+    p(c, x + 1, y + depth - 0.5, colors[4], w - 2, 0.5);
+  }
+  function legs(c, left, right, y, h, colors = oak) {
+    for (const x of [left, right]) {
+      p(c, x, y, colors[0], 3, h);
+      p(c, x + 0.5, y, colors[2], 1, h - 0.5);
+    }
+  }
+  function pot(c, x, y, w, h, colors) {
+    poly(c, colors[0], [[x, y], [x+w, y], [x+w-1, y+h-1], [x+w-3, y+h], [x+3, y+h], [x+1, y+h-1]]);
+    p(c, x + 2, y + 1, colors[2], w - 4, h - 2);
+    p(c, x + 2, y + 1, colors[3], 1, h - 3);
+    p(c, x + 2, y + h - 3, colors[4], w - 4, 0.5);
+    p(c, x, y, colors[4], w, 0.5);
+    p(c, x + 1, y + 0.5, colors[0], w - 2, 0.5);
+  }
+  function sprig(c, x, y, dx, dy) {
+    poly(c, '#314c40', [[x,y], [x+dx*0.55,y+dy], [x+dx,y+dy], [x+dx*0.65,y+dy*0.5]]);
+    p(c, x + dx * 0.62, y + dy * 0.7, '#789d69', 1, 0.5);
+  }
+  function blossom(c, x, y, petal) {
+    p(c, x-1, y, petal, 3, 1); p(c, x, y-1, petal, 1, 3);
+    p(c, x, y, '#ffe4a0', 1, 1);
+  }
+  function bedding(c, colors, raised) {
+    shadow(c, 1, 29, 16);
+    if (raised) legs(c, 2, 13, 26, 3, jade);
+    const bottom = raised ? 27 : 29;
+    rect(c, 0, 0, 18, bottom, colors[1], colors[0]);
+    rect(c, 1, 1, 16, 10, '#cfbea3', colors[0]);
+    rect(c, 3, 2, 12, 6, '#f0dcbf', '#9c887d');
+    p(c, 4, 3, '#fff0d4', 9, 1);
+    p(c, 1, 9, colors[3], 16, bottom - 11);
+    p(c, 2, 11, colors[2], 14, bottom - 14);
+    p(c, 14, 11, colors[1], 2, bottom - 13);
+    for (let y = 13; y < bottom - 3; y += 4) {
+      p(c, 2, y, colors[3], 12, 0.5);
+      for (let x = 4; x < 14; x += 4) p(c, x + y % 3, y + 1.5, colors[4], 0.5, 1);
+    }
+    p(c, 1, bottom - 3, colors[3], 15, 1);
+    p(c, 2, bottom - 2, colors[4], 13, 0.5);
+  }
+
   const props = {};
   props.barrel = (c) => {
     poly(c, ink, [[3,0],[9,0],[11,3],[12,12],[10,16],[2,16],[0,12],[1,3]]);
@@ -3661,11 +3724,18 @@ G.environment = (() => {
     for(const x of [2,11]){p(c,x,1,'#72583e',3,13);p(c,x,1,'#c7aa76',1,12);p(c,x+1,5,'#494c42',0.5,0.5);p(c,x+1,10,'#494c42',0.5,0.5);}
   };
   props.clanwall = (c) => {
-    p(c,0,6,'#e4decb',16,14);p(c,0,8,'#f2e9d2',16,1);p(c,0,18,'#9ca28d',16,2);
-    p(c,0,15,'#d2cfbc',16,0.5);p(c,0,6,'#b9baa6',16,1);
-    p(c,0,2,'#434e53',16,4);p(c,0,2,'#8e9c94',16,0.5);p(c,0,5,'#333d43',16,1);
-    for(let x=1;x<16;x+=4){p(c,x,2,'#617371',0.5,3);p(c,x+1,2,'#b2bca8',0.5,0.5);}
-    p(c,1,19,'#718c65',3,0.5);p(c,12,18,'#849a70',2,1);
+    p(c, 0, 6, '#a18e76', 16, 14);
+    p(c, 0, 7, '#dfd1af', 16, 9);
+    p(c, 0, 8, '#ebddbd', 16, 0.5);
+    for (const [x, y, w] of [[1,10,3],[8,11,4],[12,14,2],[5,15,2]]) p(c, x, y, '#c2b695', w, 0.5);
+    p(c, 0, 16, '#6d7974', 16, 4);
+    for (const x of [1,6,12]) p(c, x, 17, '#9ca08a', 3, 0.5);
+    p(c, 0, 1, '#34464b', 16, 5);
+    for (let x = 0; x < 16; x += 4) {
+      p(c, x, 1, '#657d7d', 3, 3);
+      p(c, x + 0.5, 1.5, '#98a99c', 1.5, 0.5);
+      p(c, x + 1, 4, '#466367', 2, 1);
+    }
   };
   props.lamp = (c) => {
     p(c,5,10,'#4a5045',2,18);p(c,5,11,'#89917a',0.5,16);p(c,3,28,'#535749',6,2);p(c,4,27,'#78806a',4,1);
@@ -3686,266 +3756,206 @@ G.environment = (() => {
     poly(c,'#743f34',[[0,3],[5,0],[13,0],[18,3],[18,4],[0,4]]);p(c,2,2,'#bb7050',14,0.5);
     p(c,8,3,'#dfc998',0.5,7);rect(c,6,9,5,4,'#aa885c');p(c,7,10,'#d1b485',3,0.5);
   };
-  props.stall = (c) => {                       // лоток: навес в полоску, прилавок, ящики с товаром
-    p(c, 0, 26, 'rgba(0,0,0,0.16)', 32, 2);
-    for (const x of [1, 29]) { p(c, x, 8, W1, 2, 19); p(c, x, 9, W2, 1, 17); }
-    // навес: полосатый тент с провисом и тёмной кромкой
-    for (let i = 0; i < 8; i++) {
-      const x = i * 4, red = i % 2 === 0, drop = (i === 0 || i === 7) ? 1 : 0;
-      p(c, x, 2 + drop, red ? '#a04a3a' : PAPER, 4, 7 - drop);
-      p(c, x, 2 + drop, red ? '#c8765c' : PAPER_L, 4, 1);
-      p(c, x, 8, red ? '#7a382c' : PAPER_D, 4, 1);
-      if (red) p(c, x + 1, 4 + drop, '#b45c46', 1, 3);
+  props.stall = (c) => {
+    shadow(c, 2, 27, 28);
+    legs(c, 2, 27, 4, 23);
+    rect(c, 4, 10, 24, 11, '#605144', oak[0]);
+    for (const [x, y, col] of [[6,13,'#c38b50'],[13,14,'#839365'],[20,12,'#ba6b58']]) {
+      rect(c, x, y, 6, 6, col, oak[0]);
+      p(c, x + 1, y + 1, '#e0b67c', 4, 0.5);
+      p(c, x + 2, y + 3, '#efe2b7', 2, 1);
     }
-    p(c, 0, 1, W0, 32, 1);
-    // прилавок
-    rect(c, 1, 15, 30, 12, W2, W0);
-    p(c, 2, 16, W3, 28, 2); p(c, 2, 16, W4, 28, 1);
-    p(c, 2, 18, W1, 28, 1);
-    for (let x = 3; x < 29; x += 7) { p(c, x, 20, W1, 5, 5); p(c, x + 1, 21, W3, 3, 3); p(c, x + 0.5, 20.5, W4, 4, 0.5); }
-    // корзины и ящики на прилавке
-    for (let i = 0; i < 3; i++) {
-      const x = 3 + i * 9;
-      rect(c, x, 10, 7, 5, i === 1 ? '#8a5a34' : '#9a6a3c', W0);
-      p(c, x + 1, 11, i === 1 ? '#b07a4a' : '#bf8c56', 5, 1);
-      p(c, x + 1, 11.5, '#4a3a24', 5, 1);
-      for (let k = 0; k < 3; k++) p(c, x + 1 + k * 2, 9, ['#c8803a', '#a83a2a', '#7a9a4a'][(i + k) % 3], 2, 2);
+    board(c, 0, 18, 32, 4);
+    rect(c, 4, 24, 24, 3, oak[1], oak[0]);
+    for (let x = 0; x < 32; x += 4) {
+      const col = [jade, glaze][(x / 4) % 2];
+      p(c, x, 1, col[0], 4, 9);
+      p(c, x + 0.5, 2, col[3], 3.5, 5);
+      p(c, x + 0.5, 7, col[2], 3, 2);
+      p(c, x + 1, 9, col[4], 2, 0.5);
     }
+    p(c, 2, 0, oak[0], 28, 1);
   };
-  props.flowerbox = (c) => {                   // ящик с цветами: доски с филёнкой, земля, цветы на стеблях
-    p(c, 0, 9, 'rgba(0,0,0,0.16)', 16, 1);
-    rect(c, 0, 4, 16, 5, W3, W0);
-    p(c, 1, 5, W4, 14, 1);
-    p(c, 1, 7, W1, 14, 1);
-    for (const x of [1, 8, 14]) p(c, x, 4, W1, 1, 4);
-    p(c, 1, 4, '#4a3a2a', 14, 1);
-    for (const [x, y] of [[2, 2], [6, 1], [10, 2], [13, 1]]) {
-      p(c, x + 0.5, y + 1, '#5a7a44', 0.5, 3);
-      p(c, x - 0.5, y + 2, '#6f9450', 2, 1);
-      p(c, x, y, ['#c8787a', '#e2c477', '#e6dfc4'][x % 3], 3, 3);
-      p(c, x + 1, y + 1, '#fdf3d4', 1, 1);
+  props.flowerbox = (c) => {
+    shadow(c, 1, 9, 14);
+    rect(c, 0, 4, 16, 5, jade[2], jade[0]);
+    p(c, 1, 4, jade[4], 14, 0.5);
+    p(c, 1, 5, '#53463a', 14, 1);
+    for (const [x, y, col] of [[3,2,'#d39484'],[7,1,'#e1c381'],[12,3,'#c489ab']]) {
+      sprig(c, x, 6, 2, -3);
+      blossom(c, x, y, col);
     }
+    p(c, 1, 7, jade[3], 14, 0.5);
+    p(c, 2, 8, jade[1], 12, 0.5);
   };
 
-  props.futon = (c) => {                       // футон на полу: матрас, стёганое одеяло, подушка
-    p(c, 1, 28, 'rgba(0,0,0,0.16)', 16, 2);
-    rect(c, 0, 2, 18, 27, PAPER, W0);
-    p(c, 1, 3, PAPER_L, 16, 1);
-    p(c, 1, 26, PAPER_D, 16, 2);
-    for (let y = 5; y < 9; y += 3) for (let x = 3; x < 16; x += 4) p(c, x, y, '#ddd0ac', 2, 0.5);
-    rect(c, 3, 3, 12, 6, PAPER_L, W0);
-    p(c, 4, 4, '#ffffff', 10, 1); p(c, 4, 7, PAPER_D, 10, 1);
-    rect(c, 0, 10, 18, 18, '#3f6f78', W0);
-    p(c, 1, 11, '#6f9ba1', 16, 2);
-    p(c, 1, 25, '#2b4e57', 16, 2);
-    for (const x of [4, 9, 14]) { p(c, x, 13, '#2b4e57', 1, 12); p(c, x - 1, 14, '#5c8f96', 1, 10); }
-    p(c, 1, 19, '#e8dfc2', 16, 1); p(c, 1, 20, '#2b4e57', 16, 0.5);
-    poly(c, '#6f9ba1', [[1, 24], [5, 24], [1, 27]]);
+  props.futon = (c) => {
+    bedding(c, lacquer, false);
   };
   const tabletop = (c,x,y,w,h) => {
     rect(c,x,y,w,h,'#98704d');p(c,x+1,y+1,'#c8a570',w-2,h-3);p(c,x+1,y+1,'#e2c28a',w-2,0.5);
     p(c,x+1,y+h-2,'#684c3b',w-2,1);grain(c,x+2,y+2,w-4,h-5,12);
   };
-  props.table = (c) => {                       // обеденный стол: столешница, чайник и чашки на ней
-    p(c, 1, 19, 'rgba(0,0,0,0.16)', 30, 2);
-    rect(c, 0, 6, 32, 12, W3, W0);
-    p(c, 1, 7, W4, 30, 1);
-    p(c, 1, 15, W2, 30, 1); p(c, 1, 16, W1, 30, 1);
-    grain(c, 2, 8, 28, 7, 12);
-    for (const x of [3, 26]) { p(c, x, 18, W1, 3, 3); p(c, x, 18, W2, 1, 3); }
-    // чайник по центру: тень под ним, чугунное тело, крышка, носик, ручка
-    p(c, 13, 12, 'rgba(0,0,0,0.22)', 7, 1);
-    rect(c, 13, 7, 6, 5, IRON, '#2a2a32');
-    p(c, 14, 8, IRON_L, 4, 1); p(c, 14, 10, '#3a3a46', 4, 1);
-    p(c, 14, 6, '#2a2a32', 4, 1); p(c, 15, 6, IRON_L, 2, 1);
-    p(c, 12, 8, '#2a2a32', 1, 2); p(c, 19, 8, '#2a2a32', 2, 1);
-    p(c, 12, 7, IRON, 2, 1);
-    // чашки и блюдо
-    for (const x of [6, 23]) {
-      p(c, x, 10, 'rgba(0,0,0,0.2)', 4, 1);
-      p(c, x, 8, PAPER, 3, 2); p(c, x, 8, PAPER_L, 3, 1); p(c, x, 10, PAPER_D, 3, 1);
-      p(c, x + 3, 8.5, W0, 0.5, 1.5);
-    }
-    p(c, 8, 13, 'rgba(0,0,0,0.18)', 6, 1);
-    p(c, 8, 12, '#8a4e30', 6, 1); p(c, 9, 12, '#c07a4e', 4, 0.5);
+  props.table = (c) => {
+    shadow(c, 2, 21, 28);
+    legs(c, 3, 26, 16, 5);
+    board(c, 0, 5, 32, 11);
+    p(c, 4, 8, '#a96555', 24, 4);
+    p(c, 4, 8, '#e2a479', 24, 0.5);
+    pot(c, 12, 7, 8, 5, jade);
+    p(c, 14, 6, jade[4], 4, 1);
+    p(c, 20, 7, jade[0], 2, 1);
+    cup(c, 6, 8); cup(c, 23, 8);
   };
-  props.desk = (c) => {                        // письменный стол: учебник, чернильница, кисть
-    p(c, 1, 16, 'rgba(0,0,0,0.16)', 24, 2);
-    rect(c, 0, 3, 26, 11, W3, W0);
-    p(c, 1, 4, W4, 24, 1);
-    p(c, 1, 12, W2, 24, 1); p(c, 1, 13, W1, 24, 1);
-    grain(c, 2, 5, 22, 8, 21);
-    for (const x of [2, 21]) { p(c, x, 14, W1, 3, 4); p(c, x, 14, W2, 1, 4); }
-    // раскрытая книга с закладкой
-    p(c, 3, 10, 'rgba(0,0,0,0.2)', 10, 1);
-    p(c, 3, 5, W0, 10, 5); p(c, 4, 6, PAPER_L, 8, 3);
-    p(c, 7.5, 6, '#b9ad92', 0.5, 3); p(c, 4.5, 7, '#c6b79a', 2.5, 0.5); p(c, 8.5, 7, '#c6b79a', 3, 0.5);
-    p(c, 5, 4, '#a83a30', 1, 2);
-    // чернильница с кистью
-    p(c, 15, 10, 'rgba(0,0,0,0.2)', 5, 1);
-    rect(c, 15, 5, 4, 5, IRON, '#2a2a32');
-    p(c, 16, 6, IRON_L, 2, 1); p(c, 16, 4, '#2a2a32', 2, 1);
-    p(c, 20, 4, W1, 1, 6); p(c, 19, 4, '#2a2a32', 1, 5);
-    p(c, 21, 8, PAPER, 1, 2);
-    // стопка листов
-    p(c, 10, 11, '#e8dcc0', 6, 1); p(c, 11, 10, '#f4ecd8', 6, 1);
+  props.desk = (c) => {
+    shadow(c, 2, 17, 22);
+    legs(c, 2, 21, 13, 4);
+    board(c, 0, 3, 26, 9, lacquer);
+    poly(c, '#f0dec1', [[4,5],[9,4],[12,5],[17,4],[17,9],[12,10],[9,9],[4,10]]);
+    p(c, 11.5, 5, '#9f8c87', 0.5, 4);
+    for (const x of [5,13]) for (const y of [6,7.5]) p(c, x, y, '#b39b89', 2.5, 0.5);
+    p(c, 8, 9, '#a85c55', 1, 2);
+    pot(c, 19, 5, 5, 4, glaze);
+    p(c, 21, 2, oak[3], 0.5, 4);
   };
-  props.shelf = (c) => {                       // стеллаж: тёмная задняя стенка, книги разной высоты
-    p(c, 0, 26, 'rgba(0,0,0,0.18)', 16, 2);
-    rect(c, 0, 0, 16, 28, W1, W0);
-    p(c, 1, 1, W3, 14, 1);
-    p(c, 1, 2, '#2f241c', 12, 24);
-    const cols = ['#a85a4a', '#5f857f', '#c8a558', '#7d8b62', '#8a6f86', '#cfc7a6', '#6f7f9a'];
-    for (let r = 0; r < 3; r++) {
-      const y0 = 3 + r * 8;
-      let x = 2;
-      while (x < 13) {
-        const bw = 1 + Math.floor(H(x + r, r, 21) * 2), bh = 5 - Math.floor(H(r, x, 22) * 2);
-        p(c, x, y0 + 6 - bh, cols[(x + r) % cols.length], bw, bh);
-        p(c, x, y0 + 6 - bh, '#e8dcb8', bw, 0.5);
-        if (H(x, r, 23) > 0.6) p(c, x, y0 + 5, '#c8b894', bw, 0.5);
-        x += bw + 1;
+  props.shelf = (c) => {
+    shadow(c, 0, 27, 16);
+    rect(c, 0, 0, 16, 27, oak[0]);
+    p(c, 1, 1, oak[3], 14, 0.5);
+    for (let shelf = 0; shelf < 3; shelf++) {
+      const y = 8 + shelf * 8;
+      p(c, 1, y, oak[2], 14, 1.5);
+      p(c, 1, y, oak[4], 14, 0.5);
+      for (let book = 0; book < 4; book++) {
+        const color = [jade, lacquer, oak, glaze][(book + shelf) % 4];
+        const h = 3 + (book * 3 + shelf) % 4, x = 2 + book * 3;
+        p(c, x, y - h, color[2], 2, h);
+        p(c, x, y - h, color[4], 2, 0.5);
+        p(c, x, y - 1.5, color[3], 2, 0.5);
       }
-      p(c, 1, y0 + 6, W3, 14, 1); p(c, 1, y0 + 7, '#4a3426', 14, 1);
     }
-    p(c, 0, 26, W0, 16, 2); p(c, 1, 26, W2, 14, 1);
-    p(c, 0, 1, W0, 1, 27); p(c, 15, 1, W0, 1, 27);
+    p(c, 0, 26, oak[2], 16, 1);
   };
-  props.kitchen = (c) => {                     // кухонная тумба: очаг с котлом, доска, полка
-    p(c, 0, 26, 'rgba(0,0,0,0.16)', 32, 2);
-    rect(c, 0, 9, 32, 19, '#9ba086', W0);
-    p(c, 1, 10, '#c6cab0', 30, 2);
-    p(c, 1, 12, '#7d826e', 30, 1);
-    for (const x of [2, 17]) {
-      rect(c, x, 15, 13, 10, '#b2b69b', W0);
-      p(c, x + 1, 16, '#d4d7bc', 11, 1);
-      p(c, x + 9, 18, '#63685a', 1, 4); p(c, x + 9, 18, '#9aa08c', 0.5, 4);
-      p(c, x + 2, 23, '#8b907c', 9, 1);
+  props.kitchen = (c) => {
+    shadow(c, 0, 27, 32);
+    legs(c, 2, 27, 24, 3, jade);
+    rect(c, 1, 10, 30, 15, jade[1], jade[0]);
+    for (const x of [3,17]) {
+      rect(c, x, 13, 12, 9, jade[2], jade[0]);
+      p(c, x+1, 14, jade[3], 10, 0.5);
+      p(c, x+7, 17, '#d4af7d', 3, 1);
     }
-    rect(c, 1, 3, 13, 8, '#7a7468', W0);
-    p(c, 2, 4, '#918b7d', 11, 1);
-    rect(c, 4, 0, 7, 6, IRON, '#2a2a32');
-    p(c, 5, 1, IRON_L, 5, 1); p(c, 4, 5, '#5a5a64', 7, 1);
-    p(c, 5, 6, '#c8562e', 5, 1); p(c, 6, 7, '#e8a03a', 3, 1);
-    p(c, 17, 5, '#c8a06a', 11, 3); p(c, 17, 5, '#e2c08a', 11, 1);
-    p(c, 19, 4, '#8aa0a8', 6, 2); p(c, 25, 4, '#63787f', 2, 1);
-    p(c, 19, 1, '#6a4a2e', 11, 1); p(c, 20, 0, PAPER, 3, 1); p(c, 24, 0, '#c2cec0', 2, 1);
+    board(c, 0, 7, 32, 4, jade);
+    rect(c, 3, 5, 11, 4, glaze[1], glaze[0]);
+    pot(c, 5, 2, 8, 5, glaze);
+    p(c, 7, 1, glaze[4], 3, 1);
+    p(c, 6, 7, '#e99459', 6, 0.5);
+    p(c, 18, 6, oak[3], 10, 2);
+    p(c, 20, 5, '#dae0d3', 5, 1);
+    p(c, 25, 5, oak[1], 3, 1);
   };
-  props.chest = (c) => {                       // сундук: тёплые доски, железные полосы, замок
-    p(c, 0, 12, 'rgba(0,0,0,0.2)', 16, 2);
-    rect(c, 0, 3, 16, 10, W2, W0);
-    rect(c, 0, 1, 16, 4, W3, W0);
-    p(c, 1, 2, W4, 14, 1);
-    grain(c, 1, 5, 14, 7, 3);
-    p(c, 0, 4, W1, 16, 1);
-    for (const x of [3, 11]) { p(c, x, 1, IRON, 2, 11); p(c, x, 1, IRON_L, 0.5, 11); }
-    for (const x of [3, 11]) for (const y of [3, 7]) p(c, x + 0.5, y, '#b0b0bc', 1, 1);
-    rect(c, 6, 6, 4, 4, '#c8a566', W0); p(c, 7.5, 7, W0, 1, 2);
-  };
-  props.counter = (c) => {                     // стойка: светлая столешница с наплывом и филёнки; стыкуется по горизонтали
-    p(c, 0, 3, W0, 16, 15);
-    p(c, 0, 3, W4, 16, 2);
-    p(c, 0, 5, W3, 16, 1);
-    p(c, 0, 6, '#2f241d', 16, 1);
-    p(c, 0, 7, W2, 16, 10);
-    for (let x = 1; x < 16; x += 5) {
-      p(c, x, 9, W1, 4, 7); p(c, x + 0.5, 9.5, W3, 3, 6); p(c, x + 0.5, 9.5, W4, 3, 0.5);
+  props.chest = (c) => {
+    shadow(c, 0, 13, 16);
+    planks(c, 0, 3, 16, 10, lacquer);
+    board(c, 0, 0, 16, 3, lacquer);
+    for (const x of [2,12]) {
+      p(c, x, 1, glaze[0], 2, 11);
+      p(c, x + 0.5, 2, glaze[3], 0.5, 8);
+      p(c, x + 0.5, 9, glaze[4], 1, 1);
     }
-    p(c, 0, 16, W1, 16, 1); p(c, 0, 17, W0, 16, 1);
+    rect(c, 6, 5, 4, 5, '#cfaa69', oak[0]);
+    p(c, 7.5, 6, oak[0], 0.5, 2);
   };
-  props.window = (c) => {                      // окно: деревянная рама, переплёт, подоконник
-    rect(c, 0, 0, 16, 10, W2, W0);
-    p(c, 1, 1, W3, 14, 1);
-    rect(c, 2, 2, 12, 6, '#e6f0dc', W0);
-    p(c, 3, 3, '#f6f9ec', 10, 2);
-    p(c, 3, 5, '#bccfb2', 10, 2);
-    poly(c, '#93b087', [[3, 7], [6, 5], [9, 7], [12, 5], [13, 7], [13, 8], [3, 8]]);
-    p(c, 7, 2, W2, 1, 6); p(c, 3, 4, W2, 10, 1);
-    p(c, 0, 9, W0, 16, 1); p(c, 1, 10, W2, 14, 1); p(c, 1, 11, W4, 14, 1);
-  };
-  props.plant = (c) => {                       // горшок с комнатным растением
-    p(c, 2, 20, 'rgba(0,0,0,0.18)', 10, 2);
-    poly(c, '#8a4e30', [[2, 13], [11, 13], [10, 20], [3, 20]]);
-    poly(c, '#b06a44', [[3, 13], [11, 13], [10, 20], [4, 20]]);
-    p(c, 4, 15, '#cf8256', 2, 4);
-    p(c, 3, 12, '#8a4e30', 8, 2); p(c, 3, 12, '#c07a4e', 8, 1);
-    p(c, 4, 13, '#5b4632', 6, 1);
-    p(c, 6.5, 4, '#3c6a3a', 1, 9);
-    leaf(c, 6, 2); leaf(c, 6, 5, true); leaf(c, 6, 7); leaf(c, 6, 9, true);
-    p(c, 7, 3, '#5c8a4c', 1, 2); p(c, 6, 11, '#5c8a4c', 1, 2);
-  };
-  props.flowerpot = (c) => {                   // горшок: керамика с ободком, кустик с цветами
-    p(c, 2, 14, 'rgba(0,0,0,0.16)', 8, 2);
-    poly(c, W0, [[2, 10], [10, 10], [9, 15], [3, 15]]);
-    poly(c, '#b07a52', [[2.5, 10.5], [9.5, 10.5], [8.5, 14.5], [3.5, 14.5]]);
-    p(c, 3, 11, '#d8a476', 1, 3); p(c, 8, 11, '#8a5a38', 1, 2);
-    rect(c, 1, 8, 10, 3, '#c08a5e', W0);
-    p(c, 2, 8, '#dfae82', 8, 1);
-    p(c, 2, 9, '#4a3a2a', 8, 1);
-    for (const [x, y] of [[5, 3], [3, 5], [7, 5]]) {
-      p(c, 5, 5, '#4a6a3c', 1, 5);
-      p(c, x, y, ['#e2c477', '#e6dfc4', '#c8787a'][x % 3], 2, 2);
-      p(c, x + 0.5, y + 0.5, '#fdf3d4', 1, 1);
-      p(c, x - 0.5, y + 1.5, '#6f9450', 1, 1);
+  props.counter = (c) => {
+    p(c, 0, 5, oak[0], 16, 14);
+    p(c, 0, 7, jade[1], 16, 10);
+    for (const x of [1,9]) {
+      rect(c, x, 8, 6, 8, jade[2], jade[0]);
+      p(c, x + 1, 9, jade[3], 4, 0.5);
+      p(c, x + 2, 12, jade[3], 2, 0.5);
     }
+    p(c, 0, 2, oak[0], 16, 5);
+    p(c, 0, 3, oak[4], 16, 1);
+    p(c, 0, 4, oak[3], 16, 1);
+    p(c, 0, 5, oak[2], 16, 1);
   };
-  props.tansu = (c) => {                       // комод: четыре ящика с железными накладками
-    p(c, 0, 28, 'rgba(0,0,0,0.18)', 20, 2);
-    rect(c, 0, 0, 20, 29, W2, W0);
-    p(c, 1, 1, W4, 18, 1);
-    p(c, 1, 2, W3, 1, 25);
-    for (let r = 0; r < 4; r++) {
-      const y = 3 + r * 6;
-      rect(c, 2, y, 16, 5, W3, W0);
-      p(c, 3, y + 1, W4, 14, 1);
-      p(c, 3, y + 4, W1, 14, 1);
-      grain(c, 3, y + 1, 13, 3, r + 8);
-      p(c, 8, y + 1, IRON, 4, 3); p(c, 8, y + 1, IRON_L, 4, 0.5);
-      p(c, 9, y + 3, '#c8a566', 2, 1);
-    }
-    for (const x of [1, 17]) { p(c, x, 1, IRON, 2, 2); p(c, x, 25, IRON, 2, 3); }
-    p(c, 0, 27, W0, 20, 2); p(c, 1, 27, W1, 18, 1);
+  props.window = (c) => {
+    rect(c, 0, 0, 16, 11, jade[2], jade[0]);
+    rect(c, 2, 2, 12, 7, '#b4cabb', jade[0]);
+    p(c, 3, 3, '#dbe5cc', 10, 1);
+    poly(c, '#729587', [[3,7],[6,5],[9,7],[12,5],[13,7],[13,8],[3,8]]);
+    p(c, 7.5, 2, jade[1], 1, 7);
+    p(c, 3, 5, jade[1], 10, 0.5);
+    p(c, 0, 10, jade[0], 16, 2);
+    p(c, 1, 10, jade[4], 14, 0.5);
   };
-  props.wardrobe = (c) => {                    // шкаф с двумя створками и кольцами
-    p(c, 0, 30, 'rgba(0,0,0,0.18)', 20, 2);
-    rect(c, 0, 1, 20, 30, W2, W0);
-    p(c, 0, 0, W0, 20, 2); p(c, 1, 1, W3, 18, 1);
-    for (const x of [2, 10]) {
-      rect(c, x, 4, 8, 24, W2, W0);
-      p(c, x + 1, 5, W4, 6, 1);
-      grain(c, x + 1, 6, 6, 19, x, true);
-      p(c, x + 1, 24, W1, 6, 3);
-    }
-    p(c, 10, 4, W0, 1, 24);
-    for (const x of [7, 12]) { p(c, x, 14, '#c8a566', 1, 3); p(c, x, 14, W0, 1, 1); }
-    p(c, 1, 28, W0, 2, 2); p(c, 17, 28, W0, 2, 2);
+  props.plant = (c) => {
+    shadow(c, 2, 21, 10);
+    p(c, 6.5, 3, '#4e7051', 1, 13);
+    for (const [y, dx, dy] of [[6,-5,-3],[8,5,-4],[11,-6,-2],[13,5,-2],[14,-3,-2]]) sprig(c, 7, y, dx, dy);
+    pot(c, 2, 13, 10, 8, jade);
   };
-  props.andon = (c) => {                       // бумажный фонарь: каркас, тёплая бумага, подставка
-    p(c, 1, 20, 'rgba(0,0,0,0.2)', 10, 2);
-    p(c, 1, 19, W0, 10, 2); p(c, 2, 19, W2, 8, 1);
-    p(c, 1, 1, W0, 10, 2); p(c, 2, 2, W3, 8, 1);
-    p(c, 1, 16, W0, 10, 2); p(c, 2, 17, W2, 8, 1);
-    p(c, 2, 3, W0, 1, 14); p(c, 9, 3, W0, 1, 14);
-    p(c, 3, 3, '#f6e3b0', 6, 14);
-    p(c, 3, 4, '#fff6d8', 6, 5);
-    p(c, 3, 12, '#f0d18c', 6, 4);
-    p(c, 5.5, 3, '#dcbf88', 1, 14);
-    p(c, 3, 10, '#e8cd96', 6, 1);
+  props.flowerpot = (c) => {
+    shadow(c, 1, 15, 10);
+    p(c, 5.5, 3, '#4e7051', 1, 8);
+    sprig(c, 6, 9, -4, -4); sprig(c, 6, 8, 4, -3);
+    blossom(c, 6, 2, '#c78d9e');
+    blossom(c, 3, 5, '#ddaa8d');
+    blossom(c, 9, 4, '#bd82a6');
+    pot(c, 1, 9, 10, 6, lacquer);
   };
-  props.screen = (c) => {                      // ширма: четыре створки на ножках, бамбук по бумаге
-    p(c, 0, 22, 'rgba(0,0,0,0.16)', 24, 3);
+  props.tansu = (c) => {
+    shadow(c, 0, 29, 20);
+    legs(c, 1, 16, 26, 3);
+    rect(c, 0, 0, 20, 28, lacquer[1], lacquer[0]);
+    p(c, 1, 1, lacquer[4], 18, 0.5);
     for (let i = 0; i < 4; i++) {
-      const x = i * 6;
-      rect(c, x, 1, 6, 22, i % 2 ? PAPER : PAPER_L, W0);
-      p(c, x + 1, 2, PAPER_L, 4, 1);
-      p(c, x + 0.5, 3, PAPER_D, 0.5, 18);
-      p(c, x, 1, W2, 6, 1); p(c, x, 2, W3, 6, 0.5);
-      p(c, x, 21, W1, 6, 1);
+      const y = 3 + i * 6;
+      planks(c, 2, y, 16, 5, lacquer);
+      p(c, 7, y+1, glaze[0], 6, 2);
+      p(c, 8, y+1.5, '#e2b875', 4, 0.5);
+      p(c, 8.5, y+2.5, '#b98b5f', 3, 0.5);
     }
-    p(c, 0, 21, W0, 24, 1);
-    for (const x of [1, 21]) { p(c, x, 22, W1, 2, 2); p(c, x, 22, W2, 2, 0.5); }
-    for (let i = 0; i < 15; i++) p(c, 4 + i * 0.75, 19 - i, i % 3 ? '#4a6a4a' : '#6d8267', 0.5, 1.5);
-    for (const [x, y] of [[6, 15], [9, 12], [12, 8], [15, 5]]) { leaf(c, x, y); leaf(c, x, y - 2, true); }
+  };
+  props.wardrobe = (c) => {
+    shadow(c, 0, 31, 20);
+    legs(c, 1, 16, 28, 3);
+    rect(c, 0, 1, 20, 28, oak[1], oak[0]);
+    p(c, 0, 0, oak[0], 20, 3);
+    p(c, 1, 1, oak[4], 18, 0.5);
+    for (const x of [2,10]) {
+      rect(c, x, 4, 8, 22, jade[1], oak[0]);
+      rect(c, x+1, 5, 6, 19, jade[3], jade[2]);
+      p(c, x+2, 6, jade[4], 4, 0.5);
+      for (let y=9; y<23; y+=3) p(c, x+2, y, jade[2], 4, 0.5);
+    }
+    for (const x of [7,11]) {
+      p(c, x, 13, oak[0], 2, 4);
+      p(c, x+0.5, 14, '#e1be73', 1, 2);
+    }
+  };
+  props.andon = (c) => {
+    shadow(c, 1, 21, 10);
+    rect(c, 1, 17, 10, 4, lacquer[2], lacquer[0]);
+    rect(c, 2, 2, 8, 16, '#f2ce86', lacquer[0]);
+    p(c, 3, 4, '#fff2b7', 5, 9);
+    p(c, 8, 4, '#d09c64', 1, 12);
+    for (const y of [5,10,14]) p(c, 2, y, '#be855b', 8, 0.5);
+    p(c, 5, 4, '#dda874', 0.5, 12);
+    p(c, 1, 1, lacquer[0], 10, 3);
+    p(c, 2, 1, lacquer[3], 8, 0.5);
+  };
+  props.screen = (c) => {
+    shadow(c, 0, 24, 24);
+    for (let i=0; i<4; i++) {
+      const x = i * 6, top = i % 2;
+      rect(c, x, top, 6, 23, i % 2 ? '#c8b58c' : '#eadbbb', lacquer[0]);
+      p(c, x+1, top+1, lacquer[3], 4, 0.5);
+      p(c, x+1, top+19, '#a5886d', 4, 0.5);
+      p(c, x+1, top+22, lacquer[1], 1, 3);
+      sprig(c, x+2, 18-i*2, 2, -4);
+      blossom(c, x+3, 13-i*2, '#b88183');
+    }
   };
   props.rack = (c) => {
     for(const x of [1,23]){p(c,x,2,dark,2,24);p(c,x,3,'#c2a273',0.5,21);}
@@ -3959,19 +3969,13 @@ G.environment = (() => {
     }
   };
   props.bed = (c) => {
-    rect(c,0,0,18,30,'#aabeb3','#627e77');p(c,1,1,'#dae5d2',16,27);
-    rect(c,3,2,12,6,'#f9f4dc','#bdcbbc');p(c,4,3,'#fffbe9',9,2);
-    p(c,1,10,'#b9d0c5',16,18);p(c,2,11,'#e2e8d6',12,15);p(c,14,11,'#9fbcb3',3,17);
-    p(c,1,10,'#f6f0d9',16,2);p(c,4,13,'#cbdcd0',0.5,11);p(c,0,28,'#79958b',18,2);p(c,1,28,'#c9dac9',16,0.5);
+    bedding(c, jade, true);
   };
-  props.stool = (c) => {                       // табурет: круглое сиденье с ободком, три ножки
-    p(c, 1, 8, 'rgba(0,0,0,0.16)', 8, 2);
-    poly(c, W0, [[2, 1], [7, 1], [9, 3], [7, 5], [2, 5], [0, 3]]);
-    poly(c, W3, [[2, 1.5], [7, 1.5], [8, 3], [7, 4.5], [2, 4.5], [1, 3]]);
-    p(c, 2, 2, W4, 5, 1); p(c, 3, 4, W2, 3, 1);
-    p(c, 2, 5, W1, 1, 4); p(c, 7, 5, W1, 1, 4); p(c, 4, 5, W2, 1, 2);
-    p(c, 2, 7, W1, 6, 1); p(c, 2, 7, W3, 6, 0.5);
-    p(c, 1, 9, W1, 1, 1); p(c, 8, 9, W1, 1, 1);
+  props.stool = (c) => {
+    shadow(c, 1, 9, 8);
+    legs(c, 1, 6, 4, 5, lacquer);
+    p(c, 2, 7, lacquer[1], 6, 1);
+    board(c, 0, 0, 10, 3, lacquer);
   };
   props.sign = (c) => {
     p(c,7,8,dark,2,10);p(c,7,10,'#b19465',0.5,7);rect(c,1,1,14,9,'#be9e6b',dark);p(c,2,2,'#e0c697',12,0.5);
@@ -3986,67 +3990,61 @@ G.environment = (() => {
       const [x,y,r]=clusters[i];G.shade.ball(c,x,y,r,r*0.8,['#365c46','#52794f','#7c9c60','#a7b77b'],{noise:0.35,seed:53+i});
     }
   };
-  props.lowtable = (c) => {                    // низкий столик с чайным прибором
-    p(c, 2, 14, 'rgba(0,0,0,0.16)', 24, 2);
-    rect(c, 0, 5, 28, 7, W3, W0);
-    p(c, 1, 6, W4, 26, 1);
-    p(c, 1, 10, W1, 26, 1);
-    grain(c, 2, 8, 24, 2, 11);
-    for (const x of [3, 23]) { p(c, x, 12, W1, 2, 3); p(c, x, 12, W2, 1, 3); }
-    rect(c, 12, 1, 6, 4, IRON, '#2a2a32');
-    p(c, 13, 2, IRON_L, 4, 1);
-    p(c, 11, 2, W1, 1, 2); p(c, 18, 2, IRON, 1, 2); p(c, 14, 0, IRON_L, 2, 1);
-    for (const x of [6, 20]) { p(c, x, 2, PAPER, 3, 2); p(c, x, 2, PAPER_L, 3, 0.5); p(c, x, 4, PAPER_D, 3, 1); }
-    p(c, 8, 3, '#c8a06a', 4, 1);
+  props.lowtable = (c) => {
+    shadow(c, 1, 15, 26);
+    legs(c, 2, 23, 11, 4, jade);
+    board(c, 0, 4, 28, 7, jade);
+    p(c, 4, 6, '#b18262', 20, 2);
+    pot(c, 11, 3, 7, 5, lacquer);
+    p(c, 13, 2, lacquer[4], 3, 1);
+    cup(c, 5, 5); cup(c, 20, 5);
   };
-  props.cups = (c) => {                        // поднос с чашками (лежит на полу)
-    p(c, 1, 6, 'rgba(0,0,0,0.14)', 14, 1);
-    p(c, 0, 4, W1, 16, 3); p(c, 0, 4, W2, 16, 1); p(c, 1, 6, W0, 14, 1);
-    for (const x of [2, 7, 12]) {
-      p(c, x, 1, PAPER, 3, 3); p(c, x, 1, PAPER_L, 3, 1); p(c, x, 3, PAPER_D, 3, 1);
-      p(c, x - 0.5, 2, W0, 0.5, 2); p(c, x + 3, 2, W0, 0.5, 2);
-      p(c, x + 1, 0, '#b0c4b8', 1, 1);
+  props.cups = (c) => {
+    shadow(c, 0, 7, 16);
+    rect(c, 0, 3, 16, 4, lacquer[2], lacquer[0]);
+    p(c, 1, 3, lacquer[4], 14, 0.5);
+    for (const x of [1,6,11]) cup(c, x, 2, '#a8b7b3');
+  };
+  props.vase = (c) => {
+    shadow(c, 1, 17, 8);
+    p(c, 4.5, 2, '#68805a', 0.5, 7);
+    sprig(c, 5, 8, -3, -4); sprig(c, 5, 7, 3, -4);
+    blossom(c, 5, 1, '#c88a9e'); blossom(c, 2, 4, '#e2b295');
+    pot(c, 1, 9, 8, 8, glaze);
+    p(c, 3, 7, glaze[1], 4, 3);
+    p(c, 3, 7, glaze[4], 4, 0.5);
+  };
+  props.hibachi = (c) => {
+    shadow(c, 0, 13, 16);
+    pot(c, 0, 5, 16, 8, glaze);
+    rect(c, 1, 3, 14, 5, '#563831', glaze[0]);
+    p(c, 2, 3, glaze[4], 12, 0.5);
+    for(const [x,y] of [[4,5],[8,6],[10,5]]) {
+      p(c, x, y, '#d06343', 2, 1);
+      p(c, x+0.5, y, '#f4ab60', 1, 0.5);
     }
+    p(c, 4, 10, glaze[4], 8, 0.5);
   };
-  props.vase = (c) => {                        // ваза: керамика с горлом и икебана с цветами
-    p(c, 2, 16, 'rgba(0,0,0,0.16)', 6, 2);
-    poly(c, W0, [[2, 8], [8, 8], [9, 12], [7, 16], [3, 16], [1, 12]]);
-    poly(c, '#4a7a74', [[2.5, 8.5], [7.5, 8.5], [8.5, 12], [6.5, 15.5], [3.5, 15.5], [1.5, 12]]);
-    p(c, 3, 9, '#8fc0ac', 1, 5); p(c, 7, 10, '#35605e', 1, 4);
-    rect(c, 3, 6, 4, 3, '#4a7a74', W0);
-    p(c, 4, 6, '#8fc0ac', 2, 1);
-    p(c, 5, 2, '#6a5a3c', 0.5, 5);
-    p(c, 4, 4, '#6a5a3c', 1.5, 0.5); p(c, 5.5, 3, '#6a5a3c', 1, 0.5);
-    for (const [x, y] of [[5, 1], [2, 4], [7, 3]]) { p(c, x, y, '#c8787a', 2, 2); p(c, x + 0.5, y + 0.5, '#f2c8ba', 1, 1); }
-  };
-  props.hibachi = (c) => {                     // жаровня: деревянный ящик, железный обод, угли с искрами
-    p(c, 1, 12, 'rgba(0,0,0,0.16)', 14, 2);
-    rect(c, 1, 4, 14, 9, W2, W0);
-    p(c, 2, 6, W3, 12, 1); p(c, 2, 11, W1, 12, 1);
-    p(c, 2, 5, '#2b2018', 12, 3);
-    p(c, 1, 4, IRON, 14, 1); p(c, 2, 3, IRON_L, 12, 1);
-    p(c, 1, 5, IRON, 1, 8); p(c, 14, 5, IRON, 1, 8);
-    p(c, 4, 6, '#e8823a', 2, 1); p(c, 8, 6, '#e84a2a', 2, 1); p(c, 6, 7, '#f0a24a', 1, 1);
-    p(c, 10, 7, '#b8b0a4', 2, 1); p(c, 3, 7, '#f6c86a', 1, 1);
-    p(c, 5, 8, '#c8722a', 3, 1);
-    p(c, 3, 9, W1, 10, 1); p(c, 4, 10, W3, 8, 0.5);
-    p(c, 0, 12, W1, 2, 1); p(c, 14, 12, W1, 2, 1);
-  };
-  props.bookpile = (c) => {                    // стопка книг: корешки, срез страниц, закладка
-    p(c, 1, 8, 'rgba(0,0,0,0.16)', 10, 2);
-    for (const [y, col, dx, w] of [[5, '#8a3a30', 1, 10], [2, '#3a5a7a', 2, 8], [0, '#7a6a3a', 3, 6]]) {
-      p(c, dx, y, col, w, 3);
-      p(c, dx, y, W0, w, 0.5); p(c, dx, y + 2.5, W0, w, 0.5);
-      p(c, dx, y + 1, '#efe6cf', w, 1);
-      p(c, dx + w - 0.5, y, W0, 0.5, 3);
-      p(c, dx + 1, y + 0.5, '#f4dfa4', 1, 1);
+  props.bookpile = (c) => {
+    shadow(c, 0, 9, 12);
+    for (const [x,y,w,col] of [[0,6,12,jade],[2,3,9,lacquer],[1,0,9,glaze]]) {
+      p(c, x, y, col[0], w, 3);
+      p(c, x+1, y, col[3], w-1, 1);
+      p(c, x+2, y+1, '#e0cba3', w-2, 1);
+      p(c, x+2, y+1.5, '#bda68b', w-2, 0.5);
     }
-    p(c, 6, -1, '#c8a04a', 1, 2);
+    p(c, 7, 1.5, '#bf705e', 0.5, 2);
   };
   props.bonsai = (c) => {
-    rect(c,3,13,8,5,'#8c9b86','#576b5c');p(c,4,13,'#d5d0aa',6,1);p(c,4,14,'#6b6c4e',6,0.5);
-    poly(c,dark,[[6,14],[7,8],[4,6],[5,5],[9,8],[8,13]]);
-    for(const [x,y,r] of [[7,3,3],[3,6,2],[10,7,2]])G.shade.ball(c,x,y,r,r*0.65,['#3f6347','#71915c','#a1b276'],{noise:0.25,seed:x});
+    shadow(c, 2, 17, 10);
+    poly(c, oak[1], [[6,14],[7,10],[4,7],[5,6],[9,9],[8,14]]);
+    p(c, 7.5, 10, oak[3], 0.5, 3);
+    for (const [x,y,w] of [[1,6,6],[4,2,7],[8,7,5]]) {
+      p(c, x, y+1, '#365549', w, 3);
+      p(c, x+1, y, '#65895c', w-2, 3);
+      p(c, x+1, y, '#94a96c', w-3, 0.5);
+    }
+    pot(c, 2, 13, 10, 4, glaze);
   };
   const cushion = (c, blue) => {
     rect(c,1,1,12,6,blue?'#668780':'#a4675a',blue?'#475f5b':'#704d43');
@@ -4063,6 +4061,100 @@ G.environment = (() => {
   };
   props.rug_red = (c) => { smallRug(c,false); };
   props.rug_blue = (c) => { smallRug(c,true); };
+  props.swing = (c) => {
+    shadow(c, 1, 29, 30);
+    legs(c, 2, 27, 4, 25);
+    for (const x of [3,28]) {
+      p(c, x, 8, lacquer[2], 2, 8);
+      p(c, x, 8, lacquer[4], 0.5, 6);
+    }
+    board(c, 0, 0, 32, 3);
+    for (const x of [10,21]) {
+      p(c, x, 4, oak[0], 1.5, 16);
+      p(c, x, 4, '#dfc6a2', 0.5, 16);
+      p(c, x - 0.5, 4, glaze[2], 2, 2);
+    }
+    board(c, 7, 18, 18, 3, lacquer);
+  };
+  props.post = (c) => {
+    shadow(c, 1, 23, 10);
+    poly(c, oak[0], [[2,3],[4,1],[9,1],[10,3],[10,22],[8,23],[2,22]]);
+    p(c, 3, 3, oak[2], 6, 18);
+    p(c, 3, 4, oak[3], 1.5, 16);
+    p(c, 4, 1, oak[4], 4, 1);
+    for (const y of [8,17]) {
+      p(c, 2, y, '#6d5645', 8, 3);
+      p(c, 2, y, '#ddc092', 8, 0.5);
+      p(c, 2.5, y+1.5, '#ab8d69', 7, 0.5);
+    }
+    for (const [x,y] of [[4,5],[6,12],[5,14],[7,20]]) p(c, x, y, oak[0], 2, 0.5);
+  };
+  props.target = (c) => {
+    shadow(c, 1, 21, 14);
+    legs(c, 3, 10, 15, 6);
+    p(c, 7, 9, oak[0], 2, 11);
+    G.shade.ball(c, 8, 7, 7, 6, ['#503b39','#88624d','#c49765','#e6c48a']);
+    G.shade.ball(c, 8, 6.5, 5, 4.5, ['#77514d','#b28e74','#ead5aa','#fff0c9']);
+    G.shade.ball(c, 8, 6.5, 2.5, 2.5, ['#623c49','#a15653','#c47765']);
+    p(c, 7.5, 6, '#ead3ad', 1, 1);
+    for (const [x,y] of [[2,5],[4,10],[11,10],[13,5]]) p(c, x, y, oak[1], 0.5, 1);
+  };
+  props.dummy = (c) => {
+    shadow(c, 2, 23, 10);
+    p(c, 6, 4, oak[0], 3, 19);
+    p(c, 6, 4, oak[3], 1, 18);
+    p(c, 0, 8, oak[0], 14, 3);
+    p(c, 1, 8.5, oak[3], 12, 0.5);
+    G.shade.ball(c, 7, 14, 5, 6, ['#5d4542','#998063','#c5a475','#ebd29c']);
+    G.shade.ball(c, 7, 5, 3, 3, ['#684d41','#ba9868','#e9ca90']);
+    for (const y of [4,11,16]) {
+      p(c, 4, y, lacquer[1], 6, 1);
+      p(c, 4, y, lacquer[3], 4, 0.5);
+    }
+    for (const [x,y] of [[4,13],[8,14],[6,18]]) p(c, x, y, '#8a6c58', 1.5, 0.5);
+  };
+  props.redlantern = (c) => {
+    shadow(c, 1, 25, 8);
+    rect(c, 3, 9, 4, 16, oak[2], oak[0]);
+    p(c, 4, 10, oak[3], 1, 14);
+    p(c, 2, 23, jade[1], 6, 2);
+    G.shade.ball(c, 5, 5.5, 4.5, 4.5, ['#642f3c','#ab4943','#d36a50','#f4ac74']);
+    p(c, 2, 3, '#d58a61', 6, 0.5); p(c, 2, 7, '#aa5249', 6, 0.5);
+    p(c, 3, 0, oak[0], 4, 1.5); p(c, 3, 9, oak[0], 4, 1);
+  };
+  props.bamboofence = (c) => {
+    for (let x = 0; x < 16; x += 3) {
+      const top = 1 + x % 4, w = Math.min(3, 16 - x);
+      p(c, x, top, '#4d573d', w, 16 - top);
+      p(c, x, top, '#a7a76b', Math.min(1.5, w), 15 - top);
+      p(c, x, top, '#d2c68c', 1, 0.5);
+    }
+    for (const y of [5,11]) {
+      p(c, 0, y, '#534737', 16, 1.5);
+      p(c, 0, y, '#a3865a', 16, 0.5);
+      for (let x = 1; x < 16; x += 3) p(c, x, y-0.5, '#d1b582', 0.5, 2.5);
+    }
+  };
+  props.sacks = (c) => {
+    shadow(c, 0, 11, 16);
+    for (const [x,y] of [[4,0],[0,4],[8,4]]) {
+      poly(c, '#705d4e', [[x+2,y],[x+5,y],[x+8,y+3],[x+7,y+7],[x+1,y+7],[x,y+3]]);
+      poly(c, '#bd9f73', [[x+2,y+2],[x+6,y+2],[x+7,y+5],[x+6,y+6],[x+1,y+6],[x+1,y+3]]);
+      p(c, x+2, y+1, '#e1c48f', 3, 0.5);
+      p(c, x+2, y+4, '#e7cc9d', 2, 0.5);
+    }
+  };
+  props.raintank = (c) => {
+    shadow(c, 1, 17, 10);
+    poly(c, glaze[0], [[1,5],[3,3],[9,3],[11,5],[11,15],[9,17],[2,17],[1,15]]);
+    p(c, 2, 5, glaze[2], 8, 10);
+    p(c, 2, 5, glaze[3], 2, 9);
+    p(c, 3, 4, glaze[4], 6, 1);
+    for (const y of [7,12]) p(c, 1, y, glaze[1], 10, 1);
+    p(c, 3, 0, jade[0], 2, 5);
+    p(c, 3, 0, jade[4], 0.5, 4);
+    p(c, 8, 13, '#d1ac76', 2, 1); p(c, 9, 14, '#a3815c', 1, 2);
+  };
   // Предметы, по которым узнаётся назначение комнаты.
   const details = {};
   const detail = (name, w, h, draw, box = null, layer = 'floor') => {
@@ -5272,68 +5364,15 @@ G.tiles = (() => {
 
     // ---------- Пропы кодом: то же освещение, что у нарисованных (свет сверху-слева, тень холоднее) ----------
     const SUN = (col) => G.shade.toneHex(col, 0.22), TONE = (col) => G.shade.toneHex(col, -0.3), DEEP = (col) => G.shade.toneHex(col, -0.5);
-    const WOOD = '#a8683a', WOODD = '#7a4626', STRAW = '#d8c070';
 
-    // линия 1 px по Брезенхэму: стойки качелей и раскосы
-    const line = (c, x0, y0, x1, y1, col) => {
-      const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-      let err = dx - dy, x = x0, y = y0;
-      for (let i = 0; i < 200; i++) {
-        px(c, x, y, col, 1, 1);
-        if (x === x1 && y === y1) break;
-        const e2 = err * 2;
-        if (e2 > -dy) { err -= dy; x += sx; }
-        if (e2 < dx) { err += dx; y += sy; }
-      }
-    };
-    obj('swing', 32, 30, (c) => { // качели у Академии (место Наруто): две стойки, перекладина, верёвки и сиденье
-      for (const x of [1, 27]) {                                    // стойки: контур, тело, блик со стороны света
-        px(c, x, 2, P.ink, 4, 28); px(c, x + 1, 3, WOOD, 2, 26);
-        px(c, x + 1, 3, SUN(WOOD), 1, 26); px(c, x + 2, 3, DEEP(WOOD), 1, 26);
-      }
-      px(c, 0, 2, P.ink, 32, 4); px(c, 1, 3, WOOD, 30, 2);          // перекладина
-      px(c, 1, 3, SUN(WOOD), 30, 1); px(c, 1, 4, DEEP(WOOD), 30, 1);
-      px(c, 6, 6, P.ink, 2, 1); px(c, 24, 6, P.ink, 2, 1);          // скобы крепления
-      for (const x of [11, 19]) { px(c, x, 5, '#4a3a2a', 1, 15); px(c, x + 1, 5, '#c8b48a', 1, 15); }  // верёвки
-      px(c, 8, 19, P.ink, 16, 4); px(c, 9, 20, '#c08050', 14, 2);   // сиденье
-      px(c, 9, 20, SUN('#c08050'), 14, 1); px(c, 9, 21, DEEP('#c08050'), 14, 1);
-      px(c, 3, 28, '#2a2030', 5, 1); px(c, 24, 28, '#2a2030', 5, 1); // тень на земле
-    }, -16, -29, { x: -15, y: -4, w: 30, h: 4 });
+    obj('swing', 32, 30, G.environment.props.swing, -16, -29, { x: -15, y: -4, w: 30, h: 4 });
 
     // ---------- Тренировки ----------
-    obj('post', 12, 24, (c) => { // деревянный столб (полигон №3): бочка-цилиндр, обмотки верёвкой, зарубки
-      px(c, 2, 2, P.ink, 8, 21); px(c, 3, 3, WOOD, 6, 19);
-      px(c, 3, 3, SUN(WOOD), 2, 19); px(c, 7, 3, DEEP(WOOD), 2, 19);
-      px(c, 1, 1, P.ink, 10, 3); px(c, 2, 1, SUN(WOOD), 8, 1); px(c, 2, 2, WOOD, 8, 1);   // скошенная макушка
-      px(c, 3, 9, '#c8b48a', 6, 2); px(c, 3, 10, '#8e7a52', 6, 1);                        // обмотки
-      px(c, 3, 15, '#c8b48a', 6, 2); px(c, 3, 16, '#8e7a52', 6, 1);
-      for (const [x, y] of [[4, 6], [7, 6], [5, 19], [8, 12], [6, 21]]) { px(c, x, y, '#e8dcc0', 2, 1); px(c, x + 1, y + 1, DEEP(WOOD), 1, 1); }
-      px(c, 1, 21, P.ink, 10, 3); px(c, 2, 21, '#8a6a48', 8, 1); px(c, 2, 22, '#6a4a32', 8, 1);   // утоптанная земля
-    }, -6, -23, { x: -5, y: -5, w: 10, h: 5 });
+    obj('post', 12, 24, G.environment.props.post, -6, -23, { x: -5, y: -5, w: 10, h: 5 });
 
-    obj('target', 16, 22, (c) => { // мишень: соломенный щит на стойке с раскосами
-      const pole = '#8a5a34';
-      px(c, 7, 10, P.ink, 3, 12); px(c, 7, 10, pole, 2, 11); px(c, 7, 10, SUN(pole), 1, 11);
-      px(c, 3, 16, P.ink, 4, 2); px(c, 3, 16, TONE(pole), 3, 1); px(c, 10, 16, P.ink, 4, 2); px(c, 10, 16, TONE(pole), 3, 1);
-      px(c, 3, 20, P.ink, 11, 2); px(c, 4, 20, '#8a6a48', 9, 1);
-      G.shade.ball(c, 8, 7, 7, 6, [DEEP(STRAW), TONE(STRAW), STRAW, SUN(STRAW)], { noise: 0.3, seed: 3 });
-      px(c, 1, 6, '#8e7a52', 1, 3); px(c, 14, 6, '#8e7a52', 1, 3);                       // плетёные края
-      G.shade.ball(c, 8, 7, 4, 4, ['#c8bb9c', '#e8dcc0', P.paper, P.white], { seed: 5 });  // бумажный круг
-      G.shade.ball(c, 8, 7, 2, 2, [P.redDark, P.red, '#e8623a']);
-      px(c, 8, 7, '#f4d0b0', 1, 1);
-    }, -8, -21, { x: -3, y: -3, w: 6, h: 3 });
+    obj('target', 16, 22, G.environment.props.target, -8, -21, { x: -3, y: -3, w: 6, h: 3 });
 
-    obj('dummy', 14, 24, (c) => { // соломенное чучело: мешок на стойке с перекладиной-руками
-      const pole = '#8a5a34';
-      px(c, 6, 4, P.ink, 3, 20); px(c, 6, 4, pole, 2, 19); px(c, 6, 4, SUN(pole), 1, 19);
-      px(c, 0, 7, P.ink, 14, 3); px(c, 1, 7, pole, 12, 2); px(c, 1, 7, SUN(pole), 12, 1);
-      px(c, 3, 21, P.ink, 9, 3); px(c, 4, 21, '#8a6a48', 7, 1); px(c, 4, 22, '#6a4a32', 7, 1);
-      G.shade.ball(c, 7, 15, 5, 6, [DEEP(STRAW), TONE(STRAW), STRAW, SUN(STRAW)], { noise: 0.35, seed: 7 });
-      px(c, 3, 12, '#8e7a52', 9, 1); px(c, 3, 16, '#8e7a52', 9, 1);                       // обмотки мешка
-      for (const [x, y] of [[2, 10], [11, 11], [2, 18], [11, 19], [5, 20]]) px(c, x, y, STRAW);   // солома торчит
-      G.shade.ball(c, 7, 5, 3, 3, [TONE(STRAW), STRAW, SUN(STRAW)], { seed: 9 });          // голова-узел
-      px(c, 6, 4, '#4a3a2a', 2, 1); px(c, 6, 6, '#4a3a2a', 2, 1);
-    }, -7, -23, { x: -4, y: -4, w: 8, h: 4 });
+    obj('dummy', 14, 24, G.environment.props.dummy, -7, -23, { x: -4, y: -4, w: 8, h: 4 });
 
     obj('log', 28, 12, (c) => { // бревно: кора, светлая верхняя грань, спил с кольцами, мох
       const bark = '#8a5a34';
@@ -5467,16 +5506,16 @@ G.tiles = (() => {
     obj('pots', 16, 14, (c) => {
       for (const [x, h, f] of [[0, 4, '#e84a6a'], [6, 5, '#f0d040'], [11, 4, '#7ac04a']]) { px(c, x, 14 - h, '#a8583a', 5, h); px(c, x, 14 - h, '#c8703a', 5, 1); px(c, x, 6 - (h - 4), '#3e8a42', 5, 4); px(c, x + 1, 5 - (h - 4), f, 2, 2); }
     }, -8, -13, { x: -7, y: -4, w: 14, h: 4 });
-    obj('raintank', 12, 18, (c) => { outline(c, 1, 3, 10, 15, '#4a7a9a'); px(c, 2, 4, '#6a9aba', 8, 2); px(c, 1, 9, '#2e4a6a', 10, 1); px(c, 3, 0, '#7a8088', 2, 4); }, -6, -17, { x: -5, y: -4, w: 10, h: 4 });
+    obj('raintank', 12, 18, G.environment.props.raintank, -6, -17, { x: -5, y: -4, w: 10, h: 4 });
     obj('shrine', 18, 24, (c) => { // маленькое святилище хокора
       px(c, 3, 20, '#8a8a98', 12, 4); px(c, 4, 10, P.ink, 10, 11); px(c, 5, 11, '#a8703e', 8, 9); px(c, 7, 13, '#f4ecd8', 4, 5);
       px(c, 1, 6, P.ink, 16, 5); px(c, 2, 7, '#c8402a', 14, 3); px(c, 6, 4, P.ink, 6, 2);
       px(c, 2, 20, '#e84a3a', 1, 3); px(c, 15, 20, '#e84a3a', 1, 3);
     }, -9, -23, { x: -7, y: -5, w: 14, h: 5 }, null);
     obj('hedge', 16, 14, (c) => { px(c, 0, 3, P.leafDark, 16, 11); px(c, 0, 3, '#3e8a42', 16, 7); px(c, 0, 3, '#5aaa5a', 16, 1); for (let i = 0; i < 5; i++) px(c, 1 + i * 3, 5 + (i % 2) * 2, P.leaf, 2, 2); }, -8, -13, { x: -8, y: -5, w: 16, h: 5 });
-    obj('bamboofence', 16, 16, (c) => { for (let x = 0; x < 16; x += 3) { px(c, x, 2, '#a89a5a', 2, 14); px(c, x, 2, '#d8c880', 1, 14); } px(c, 0, 5, '#5a4a2a', 16, 1); px(c, 0, 11, '#5a4a2a', 16, 1); }, -8, -15, { x: -8, y: -5, w: 16, h: 5 });
-    obj('sacks', 16, 12, (c) => { for (const [x, y] of [[0, 4], [7, 4], [3, 0]]) { px(c, x + 1, y, '#8a7a5a', 7, 8); px(c, x, y + 2, '#8a7a5a', 9, 6); px(c, x + 1, y + 2, '#d8c8a0', 7, 5); px(c, x + 3, y + 1, '#6a5a3a', 3, 1); } }, -8, -11, { x: -7, y: -4, w: 14, h: 4 });
-    obj('redlantern', 10, 26, (c) => { px(c, 4, 9, '#3a2a20', 2, 17); px(c, 2, 24, '#3a2a20', 6, 2); px(c, 1, 1, P.ink, 8, 9); px(c, 2, 2, '#d83a2a', 6, 7); px(c, 2, 4, '#f0c040', 6, 1); px(c, 3, 0, '#3a2a20', 4, 1); }, -5, -25, { x: -3, y: -3, w: 6, h: 3 });
+    obj('bamboofence', 16, 16, G.environment.props.bamboofence, -8, -15, { x: -8, y: -5, w: 16, h: 5 });
+    obj('sacks', 16, 12, G.environment.props.sacks, -8, -11, { x: -7, y: -4, w: 14, h: 4 });
+    obj('redlantern', 10, 26, G.environment.props.redlantern, -5, -25, { x: -3, y: -3, w: 6, h: 3 });
     obj('banner', 10, 32, (c) => { px(c, 1, 0, '#5a3a24', 2, 32); px(c, 3, 2, P.ink, 7, 22); px(c, 4, 3, '#e8621a', 5, 20); px(c, 5, 6, '#f4ecd8', 3, 3); px(c, 5, 12, '#f4ecd8', 3, 1); px(c, 5, 15, '#f4ecd8', 3, 1); px(c, 3, 1, '#5a3a24', 7, 1); }, -2, -31, { x: -1, y: -3, w: 4, h: 3 });
     obj('bicycle', 22, 14, (c) => { for (const x of [4, 17]) { px(c, x - 3, 7, P.ink, 7, 1); px(c, x - 3, 13, P.ink, 7, 1); px(c, x - 4, 8, P.ink, 1, 5); px(c, x + 3, 8, P.ink, 1, 5); } px(c, 5, 6, '#c8402a', 11, 1); px(c, 8, 4, '#c8402a', 1, 6); px(c, 15, 3, '#c8402a', 1, 5); px(c, 6, 3, P.ink, 4, 1); px(c, 14, 2, P.ink, 3, 1); }, -11, -13, { x: -9, y: -3, w: 18, h: 3 });
     obj('watertower', 22, 40, (c) => { // деревянный бак на опорах — фирменный силуэт Конохи
